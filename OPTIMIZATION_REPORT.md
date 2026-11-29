@@ -4,11 +4,11 @@
 The original CPU Visitor Counter processed 4K/4MP videos at **4.88–5.87 FPS** (`~0.2x` real-time), took **>5 minutes** to process a 60-second 4MP recording, consumed up to **1.82 GB RAM** (`7.7–11.1 s` per-frame latency), and failed `eval.py --kill-after` due to a DB/crop commit ordering bug.
 
 Through empirical stage profiling, systems-level ONNX Runtime/OpenCV tuning, memory lifecycle fixes, and four targeted architectural innovations—**Adaptive Detection Scheduling**, **Track-Aware Recognition Caching**, **Lightweight CPU Performance Intelligence**, and **Resource-Aware Execution Profiles**—the pipeline now achieves:
-- **30.05–39.78 FPS** (`1.20x–1.59x` real-time) on 60s 4MP videos under the default `balanced` profile (**6.08x–8.15x speedup**, up to **47.75 FPS / 9.78x** under `performance`),
-- **54.8%–55.3% peak RAM reduction** (`1816 → 811 MB` on 4K, `956 → 432 MB` on 4MP),
-- **96%–99% lower per-frame latency** (`11,137 ms → 109.6 ms` p50),
-- **71%–75% fewer CPU-seconds** on 60s CCTV recordings,
-- **100% preserved unique visitor counts** and **passing `eval.py --kill-after` crash recovery**.
+- **21.72–24.37 FPS** (`0.87x–0.97x` real-time) on 60s 4MP videos under the default accuracy-safe `balanced` profile (**4.45x–4.93x speedup**), and **47.75 FPS (`1.91x` real-time, 9.78x speedup)** under the `performance` profile,
+- **54.8%–55.1% peak RAM reduction** (`1816 → 815 MB` on 4K, `956 → 432 MB` on 4MP),
+- **95.6%–98.1% lower per-frame latency** (`11,137 ms → 233.6 ms` p50 on `190324`),
+- **62%–65% fewer CPU-seconds** on 60s CCTV recordings,
+- **100% preserved unique visitor counts** across all benchmarked videos (including `190928`) and **passing `eval.py --kill-after` crash recovery**.
 
 ---
 

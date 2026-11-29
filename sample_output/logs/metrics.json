@@ -1,0 +1,44 @@
+{
+  "frames_read": 1502,
+  "frames_processed": 1502,
+  "wall_s": 77.35,
+  "fps": 19.42,
+  "latency_ms_p50": 238.2,
+  "latency_ms_p95": 576.5,
+  "latency_ms_max": 1078.6,
+  "fps_by_tenth": [
+    13.99,
+    18.31,
+    15.87,
+    37.75,
+    38.81,
+    12.56,
+    14.12,
+    24.31,
+    27.93,
+    21.54
+  ],
+  "performance_intelligence": {
+    "yolo_calls": 711,
+    "yolo_mirror_calls": 131,
+    "yolo_skipped_frames": 922,
+    "yolo_time_ms": 70738.68,
+    "arcface_calls": 11,
+    "arcface_skipped_cached": 59,
+    "arcface_skipped_prefilter": 220,
+    "arcface_time_ms": 263.75,
+    "align_calls": 14,
+    "tracker_time_ms": 60.94,
+    "scheduler_states": {
+      "startup": 1,
+      "active_motion": 318,
+      "empty_motion": 28,
+      "empty_motion_backoff": 487,
+      "active_steady": 222,
+      "recovery": 34,
+      "empty_cooldown": 8,
+      "idle": 401,
+      "motion_wake": 3
+    }
+  }
+}

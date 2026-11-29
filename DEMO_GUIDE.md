@@ -43,9 +43,9 @@ Compare against the saved unmodified baseline:
 python eval.py --source data/record_20250620_190324.mp4 --config config.json --out out/eval_190324 --baseline results/baseline_190324.json
 ```
 Expected highlights vs. baseline (`4.88 fps`, `309.6 s`, `956 MB`, `11137 ms` p50):
-- ~`34–40 fps` (`1.38x–1.59x` real time, **7x–8x** faster)
-- ~`432 MB` peak RAM (**-55%**)
-- ~`110 ms` p50 latency (**-99%**)
+- ~`21.7 fps` (`balanced` default, **4.45x** faster) / `47.75 fps` (`performance` profile, **9.78x** faster)
+- `432 MB` peak RAM (**-54.8%**)
+- `233.6 ms` p50 latency (**-97.9%**)
 - `3` unique visitors, `6` events, `Output check PASS`
 
 Test crash recovery (`--kill-after`):

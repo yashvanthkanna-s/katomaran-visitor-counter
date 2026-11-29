@@ -1,5 +1,12 @@
 __pycache__/
 *.pyc
 .venv/
+.venv-ui/
+.pytest_cache/
 models/
 out/
+.env
+*.env
+*.key
+*.pem
+data/uploads/

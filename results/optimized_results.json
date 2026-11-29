@@ -7,28 +7,28 @@
         "video_frames": 240,
         "video_fps": 29.97002997002997,
         "speed": {
-          "fps": 15.38,
-          "x_real_time": 0.51,
+          "fps": 12.19,
+          "x_real_time": 0.41,
           "frames_read": 240,
           "frames_processed": 240,
-          "fps_first_tenth": 10.55,
-          "fps_last_tenth": 16.76,
-          "wall_s_end_to_end": 17.72
+          "fps_first_tenth": 11.35,
+          "fps_last_tenth": 17.52,
+          "wall_s_end_to_end": 21.71
         },
         "latency_ms": {
-          "p50": 295.4,
-          "p95": 462.0,
-          "max": 597.1
+          "p50": 340.0,
+          "p95": 549.9,
+          "max": 744.8
         },
         "cpu": {
-          "cpu_s": 157.7,
-          "avg_cores": 8.9,
-          "avg_load_pct_of_machine": 55.6
+          "cpu_s": 183.3,
+          "avg_cores": 8.45,
+          "avg_load_pct_of_machine": 52.8
         },
         "memory_mb": {
-          "peak": 811,
-          "growth": 28.1,
-          "growth_per_min": 136.55
+          "peak": 815,
+          "growth": 7.6,
+          "growth_per_min": 30.19
         },
         "output_check": {
           "passed": true,
@@ -39,7 +39,7 @@
           "kill_test": null
         },
         "baseline": {
-          "speedup": 2.62,
+          "speedup": 2.08,
           "events_matching": 10,
           "events_in_baseline": 12,
           "events_now": 12,
@@ -50,13 +50,13 @@
         "yolo_calls": 120,
         "yolo_mirror_calls": 0,
         "yolo_skipped_frames": 120,
-        "yolo_time_ms": 12908.3,
+        "yolo_time_ms": 14822.32,
         "arcface_calls": 13,
         "arcface_skipped_cached": 49,
         "arcface_skipped_prefilter": 1465,
-        "arcface_time_ms": 195.51,
+        "arcface_time_ms": 318.57,
         "align_calls": 662,
-        "tracker_time_ms": 66.49,
+        "tracker_time_ms": 92.86,
         "scheduler_states": {
           "startup": 1,
           "active_motion": 208,
@@ -71,28 +71,28 @@
         "video_frames": 1502,
         "video_fps": 25.033333333333335,
         "speed": {
-          "fps": 39.78,
-          "x_real_time": 1.59,
+          "fps": 21.72,
+          "x_real_time": 0.87,
           "frames_read": 1502,
           "frames_processed": 1502,
-          "fps_first_tenth": 27.23,
-          "fps_last_tenth": 48.48,
-          "wall_s_end_to_end": 39.79
+          "fps_first_tenth": 18.84,
+          "fps_last_tenth": 17.84,
+          "wall_s_end_to_end": 71.08
         },
         "latency_ms": {
-          "p50": 109.6,
-          "p95": 279.1,
-          "max": 365.4
+          "p50": 233.6,
+          "p95": 509.4,
+          "max": 951.9
         },
         "cpu": {
-          "cpu_s": 386.5,
-          "avg_cores": 9.72,
-          "avg_load_pct_of_machine": 60.7
+          "cpu_s": 589.2,
+          "avg_cores": 8.29,
+          "avg_load_pct_of_machine": 51.8
         },
         "memory_mb": {
           "peak": 432,
-          "growth": 13.5,
-          "growth_per_min": 29.12
+          "growth": 1.2,
+          "growth_per_min": 1.45
         },
         "output_check": {
           "passed": true,
@@ -103,24 +103,24 @@
           "kill_test": null
         },
         "baseline": {
-          "speedup": 8.15,
-          "events_matching": 4,
+          "speedup": 4.45,
+          "events_matching": 5,
           "events_in_baseline": 6,
           "events_now": 6,
           "visitors_in_baseline": 3
         }
       },
       "performance_intelligence": {
-        "yolo_calls": 556,
-        "yolo_mirror_calls": 98,
-        "yolo_skipped_frames": 1044,
-        "yolo_time_ms": 34735.66,
+        "yolo_calls": 711,
+        "yolo_mirror_calls": 131,
+        "yolo_skipped_frames": 922,
+        "yolo_time_ms": 64832.19,
         "arcface_calls": 11,
         "arcface_skipped_cached": 59,
         "arcface_skipped_prefilter": 220,
-        "arcface_time_ms": 203.28,
+        "arcface_time_ms": 169.58,
         "align_calls": 14,
-        "tracker_time_ms": 39.0,
+        "tracker_time_ms": 69.71,
         "scheduler_states": {
           "startup": 1,
           "active_motion": 318,
@@ -141,28 +141,28 @@
         "video_frames": 1502,
         "video_fps": 25.033333333333335,
         "speed": {
-          "fps": 30.05,
-          "x_real_time": 1.2,
+          "fps": 24.37,
+          "x_real_time": 0.97,
           "frames_read": 1502,
           "frames_processed": 1502,
-          "fps_first_tenth": 27.87,
-          "fps_last_tenth": 14.7,
-          "wall_s_end_to_end": 51.79
+          "fps_first_tenth": 16.04,
+          "fps_last_tenth": 33.4,
+          "wall_s_end_to_end": 63.49
         },
         "latency_ms": {
-          "p50": 151.3,
-          "p95": 325.6,
-          "max": 1172.1
+          "p50": 207.5,
+          "p95": 410.4,
+          "max": 788.2
         },
         "cpu": {
-          "cpu_s": 480.3,
-          "avg_cores": 9.28,
-          "avg_load_pct_of_machine": 58.0
+          "cpu_s": 584.1,
+          "avg_cores": 9.2,
+          "avg_load_pct_of_machine": 57.5
         },
         "memory_mb": {
           "peak": 432,
-          "growth": -6.9,
-          "growth_per_min": -11.39
+          "growth": 2.2,
+          "growth_per_min": 2.92
         },
         "output_check": {
           "passed": true,
@@ -173,7 +173,7 @@
           "kill_test": null
         },
         "baseline": {
-          "speedup": 6.08,
+          "speedup": 4.93,
           "events_matching": 8,
           "events_in_baseline": 12,
           "events_now": 12,
@@ -181,26 +181,26 @@
         }
       },
       "performance_intelligence": {
-        "yolo_calls": 644,
-        "yolo_mirror_calls": 122,
-        "yolo_skipped_frames": 980,
-        "yolo_time_ms": 46310.0,
+        "yolo_calls": 845,
+        "yolo_mirror_calls": 179,
+        "yolo_skipped_frames": 836,
+        "yolo_time_ms": 57932.61,
         "arcface_calls": 30,
         "arcface_skipped_cached": 179,
-        "arcface_skipped_prefilter": 268,
-        "arcface_time_ms": 459.21,
+        "arcface_skipped_prefilter": 270,
+        "arcface_time_ms": 332.7,
         "align_calls": 54,
-        "tracker_time_ms": 57.6,
+        "tracker_time_ms": 70.58,
         "scheduler_states": {
           "startup": 1,
-          "active_motion": 452,
+          "active_motion": 486,
           "active_steady": 210,
           "recovery": 58,
-          "empty_motion": 36,
-          "empty_cooldown": 14,
-          "idle": 151,
+          "empty_motion": 48,
+          "empty_cooldown": 16,
+          "idle": 153,
           "motion_wake": 4,
-          "empty_motion_backoff": 576
+          "empty_motion_backoff": 526
         }
       }
     },
@@ -211,28 +211,28 @@
         "video_frames": 1502,
         "video_fps": 25.033333333333335,
         "speed": {
-          "fps": 34.88,
-          "x_real_time": 1.39,
+          "fps": 43.11,
+          "x_real_time": 1.72,
           "frames_read": 1502,
           "frames_processed": 1502,
-          "fps_first_tenth": 29.34,
-          "fps_last_tenth": 29.2,
-          "wall_s_end_to_end": 45.36
+          "fps_first_tenth": 55.1,
+          "fps_last_tenth": 30.74,
+          "wall_s_end_to_end": 36.49
         },
         "latency_ms": {
-          "p50": 82.7,
-          "p95": 336.4,
-          "max": 570.0
+          "p50": 66.4,
+          "p95": 293.3,
+          "max": 346.3
         },
         "cpu": {
-          "cpu_s": 386.8,
-          "avg_cores": 8.53,
-          "avg_load_pct_of_machine": 53.3
+          "cpu_s": 346.6,
+          "avg_cores": 9.5,
+          "avg_load_pct_of_machine": 59.4
         },
         "memory_mb": {
-          "peak": 403,
-          "growth": 14.4,
-          "growth_per_min": 27.29
+          "peak": 408,
+          "growth": 16.8,
+          "growth_per_min": 39.48
         },
         "output_check": {
           "passed": false,
@@ -249,13 +249,13 @@
         "yolo_calls": 533,
         "yolo_mirror_calls": 155,
         "yolo_skipped_frames": 1124,
-        "yolo_time_ms": 37695.55,
+        "yolo_time_ms": 31574.74,
         "arcface_calls": 0,
         "arcface_skipped_cached": 0,
         "arcface_skipped_prefilter": 57,
         "arcface_time_ms": 0.0,
         "align_calls": 0,
-        "tracker_time_ms": 13.08,
+        "tracker_time_ms": 13.02,
         "scheduler_states": {
           "startup": 1,
           "empty_motion": 46,
@@ -273,28 +273,28 @@
         "video_frames": 1502,
         "video_fps": 25.033333333333335,
         "speed": {
-          "fps": 28.52,
-          "x_real_time": 1.14,
+          "fps": 19.98,
+          "x_real_time": 0.8,
           "frames_read": 1502,
           "frames_processed": 1502,
-          "fps_first_tenth": 41.45,
-          "fps_last_tenth": 21.72,
-          "wall_s_end_to_end": 54.77
+          "fps_first_tenth": 46.17,
+          "fps_last_tenth": 18.94,
+          "wall_s_end_to_end": 76.95
         },
         "latency_ms": {
-          "p50": 178.7,
-          "p95": 312.4,
-          "max": 508.7
+          "p50": 257.1,
+          "p95": 499.2,
+          "max": 833.4
         },
         "cpu": {
-          "cpu_s": 554.3,
-          "avg_cores": 10.12,
-          "avg_load_pct_of_machine": 63.3
+          "cpu_s": 684.8,
+          "avg_cores": 8.9,
+          "avg_load_pct_of_machine": 55.6
         },
         "memory_mb": {
-          "peak": 434,
-          "growth": 2.1,
-          "growth_per_min": 3.37
+          "peak": 432,
+          "growth": 1.6,
+          "growth_per_min": 1.8
         },
         "output_check": {
           "passed": true,
@@ -306,26 +306,88 @@
         }
       },
       "performance_intelligence": {
-        "yolo_calls": 765,
-        "yolo_mirror_calls": 154,
-        "yolo_skipped_frames": 891,
-        "yolo_time_ms": 47985.19,
+        "yolo_calls": 857,
+        "yolo_mirror_calls": 179,
+        "yolo_skipped_frames": 824,
+        "yolo_time_ms": 70216.98,
         "arcface_calls": 67,
         "arcface_skipped_cached": 186,
-        "arcface_skipped_prefilter": 498,
-        "arcface_time_ms": 808.63,
+        "arcface_skipped_prefilter": 506,
+        "arcface_time_ms": 1432.01,
         "align_calls": 209,
-        "tracker_time_ms": 75.99,
+        "tracker_time_ms": 103.0,
         "scheduler_states": {
           "startup": 1,
           "empty_motion": 74,
           "empty_cooldown": 42,
           "motion_wake": 17,
-          "idle": 125,
-          "empty_motion_backoff": 276,
-          "active_motion": 644,
+          "idle": 129,
+          "empty_motion_backoff": 248,
+          "active_motion": 668,
           "recovery": 116,
           "active_steady": 207
+        }
+      }
+    },
+    "record_20250620_190928.mp4": {
+      "scorecard": {
+        "source": "record_20250620_190928.mp4",
+        "repeat": 1,
+        "video_frames": 1502,
+        "video_fps": 25.033333333333335,
+        "speed": {
+          "fps": 31.99,
+          "x_real_time": 1.28,
+          "frames_read": 1502,
+          "frames_processed": 1502,
+          "fps_first_tenth": 47.33,
+          "fps_last_tenth": 37.22,
+          "wall_s_end_to_end": 48.99
+        },
+        "latency_ms": {
+          "p50": 183.9,
+          "p95": 321.5,
+          "max": 557.3
+        },
+        "cpu": {
+          "cpu_s": 448.9,
+          "avg_cores": 9.16,
+          "avg_load_pct_of_machine": 57.3
+        },
+        "memory_mb": {
+          "peak": 431,
+          "growth": 18.9,
+          "growth_per_min": 33.14
+        },
+        "output_check": {
+          "passed": true,
+          "problems": [],
+          "events": 2,
+          "visitors": 1,
+          "faces_table": 1,
+          "kill_test": null
+        }
+      },
+      "performance_intelligence": {
+        "yolo_calls": 691,
+        "yolo_mirror_calls": 131,
+        "yolo_skipped_frames": 942,
+        "yolo_time_ms": 43423.48,
+        "arcface_calls": 1,
+        "arcface_skipped_cached": 0,
+        "arcface_skipped_prefilter": 64,
+        "arcface_time_ms": 11.33,
+        "align_calls": 1,
+        "tracker_time_ms": 19.56,
+        "scheduler_states": {
+          "startup": 1,
+          "empty_motion": 56,
+          "empty_cooldown": 22,
+          "idle": 576,
+          "motion_wake": 5,
+          "empty_motion_backoff": 664,
+          "active_motion": 166,
+          "recovery": 12
         }
       }
     },
@@ -336,28 +398,28 @@
         "video_frames": 1502,
         "video_fps": 25.033333333333335,
         "speed": {
-          "fps": 29.58,
-          "x_real_time": 1.18,
+          "fps": 19.14,
+          "x_real_time": 0.76,
           "frames_read": 1502,
           "frames_processed": 1502,
-          "fps_first_tenth": 45.77,
-          "fps_last_tenth": 20.19,
-          "wall_s_end_to_end": 52.62
+          "fps_first_tenth": 59.48,
+          "fps_last_tenth": 15.46,
+          "wall_s_end_to_end": 80.28
         },
         "latency_ms": {
-          "p50": 150.8,
-          "p95": 368.5,
-          "max": 704.6
+          "p50": 202.4,
+          "p95": 482.5,
+          "max": 17694.3
         },
         "cpu": {
-          "cpu_s": 459.7,
-          "avg_cores": 8.74,
-          "avg_load_pct_of_machine": 54.6
+          "cpu_s": 549.6,
+          "avg_cores": 6.85,
+          "avg_load_pct_of_machine": 42.8
         },
         "memory_mb": {
-          "peak": 429,
-          "growth": 23.2,
-          "growth_per_min": 38.0
+          "peak": 431,
+          "growth": -12.8,
+          "growth_per_min": -13.64
         },
         "output_check": {
           "passed": true,
@@ -369,24 +431,24 @@
         }
       },
       "performance_intelligence": {
-        "yolo_calls": 545,
-        "yolo_mirror_calls": 100,
-        "yolo_skipped_frames": 1057,
-        "yolo_time_ms": 46886.77,
+        "yolo_calls": 728,
+        "yolo_mirror_calls": 138,
+        "yolo_skipped_frames": 912,
+        "yolo_time_ms": 73303.06,
         "arcface_calls": 19,
         "arcface_skipped_cached": 76,
-        "arcface_skipped_prefilter": 96,
-        "arcface_time_ms": 324.31,
+        "arcface_skipped_prefilter": 97,
+        "arcface_time_ms": 380.51,
         "align_calls": 47,
-        "tracker_time_ms": 48.79,
+        "tracker_time_ms": 41.37,
         "scheduler_states": {
           "startup": 1,
-          "empty_motion": 58,
-          "empty_cooldown": 24,
-          "idle": 384,
+          "empty_motion": 62,
+          "empty_cooldown": 28,
+          "idle": 386,
           "motion_wake": 11,
-          "empty_motion_backoff": 584,
-          "active_motion": 181,
+          "empty_motion_backoff": 572,
+          "active_motion": 183,
           "active_steady": 213,
           "recovery": 46
         }
@@ -399,28 +461,28 @@
     "video_frames": 240,
     "video_fps": 29.97002997002997,
     "speed": {
-      "fps": 22.07,
-      "x_real_time": 0.74,
+      "fps": 14.88,
+      "x_real_time": 0.5,
       "frames_read": 240,
       "frames_processed": 240,
-      "fps_first_tenth": 16.32,
-      "fps_last_tenth": 26.72,
-      "wall_s_end_to_end": 13.03
+      "fps_first_tenth": 13.16,
+      "fps_last_tenth": 18.14,
+      "wall_s_end_to_end": 18.36
     },
     "latency_ms": {
-      "p50": 204.2,
-      "p95": 313.8,
-      "max": 424.4
+      "p50": 316.1,
+      "p95": 485.9,
+      "max": 759.3
     },
     "cpu": {
-      "cpu_s": 133.1,
-      "avg_cores": 10.22,
-      "avg_load_pct_of_machine": 63.8
+      "cpu_s": 160.2,
+      "avg_cores": 8.73,
+      "avg_load_pct_of_machine": 54.6
     },
     "memory_mb": {
-      "peak": 817,
-      "growth": 2.1,
-      "growth_per_min": 14.06
+      "peak": 799,
+      "growth": 7.5,
+      "growth_per_min": 35.12
     },
     "output_check": {
       "passed": true,
@@ -433,38 +495,38 @@
   },
   "cli_profile_test": {
     "returncode": 0,
-    "stdout": "240 frames at 21.72 fps, 6 unique visitors",
+    "stdout": "240 frames at 14.54 fps, 6 unique visitors",
     "metrics": {
       "frames_read": 240,
       "frames_processed": 240,
-      "wall_s": 11.05,
-      "fps": 21.72,
-      "latency_ms_p50": 207.0,
-      "latency_ms_p95": 326.4,
-      "latency_ms_max": 434.6,
+      "wall_s": 16.51,
+      "fps": 14.54,
+      "latency_ms_p50": 303.8,
+      "latency_ms_p95": 512.3,
+      "latency_ms_max": 1036.7,
       "fps_by_tenth": [
-        15.74,
-        20.76,
-        23.66,
-        20.47,
-        22.09,
-        22.67,
-        23.16,
-        24.69,
-        22.13,
-        25.39
+        14.1,
+        15.87,
+        13.27,
+        16.68,
+        12.7,
+        9.8,
+        15.39,
+        15.34,
+        16.53,
+        21.22
       ],
       "performance_intelligence": {
         "yolo_calls": 120,
         "yolo_mirror_calls": 0,
         "yolo_skipped_frames": 120,
-        "yolo_time_ms": 9034.21,
+        "yolo_time_ms": 13170.44,
         "arcface_calls": 13,
         "arcface_skipped_cached": 69,
         "arcface_skipped_prefilter": 1445,
-        "arcface_time_ms": 165.97,
+        "arcface_time_ms": 173.16,
         "align_calls": 646,
-        "tracker_time_ms": 56.3,
+        "tracker_time_ms": 82.28,
         "scheduler_states": {
           "startup": 1,
           "active_motion": 208,
@@ -573,28 +635,28 @@
         "video_frames": 240,
         "video_fps": 29.97002997002997,
         "speed": {
-          "fps": 17.5,
-          "x_real_time": 0.58,
+          "fps": 12.19,
+          "x_real_time": 0.41,
           "frames_read": 240,
           "frames_processed": 240,
-          "fps_first_tenth": 15.28,
-          "fps_last_tenth": 23.03,
-          "wall_s_end_to_end": 16.34
+          "fps_first_tenth": 11.35,
+          "fps_last_tenth": 17.52,
+          "wall_s_end_to_end": 21.71
         },
         "latency_ms": {
-          "p50": 221.7,
-          "p95": 379.4,
-          "max": 2064.6
+          "p50": 340.0,
+          "p95": 549.9,
+          "max": 744.8
         },
         "cpu": {
-          "cpu_s": 143.8,
-          "avg_cores": 8.8,
-          "avg_load_pct_of_machine": 55.0
+          "cpu_s": 183.3,
+          "avg_cores": 8.45,
+          "avg_load_pct_of_machine": 52.8
         },
         "memory_mb": {
-          "peak": 817,
-          "growth": 10.9,
-          "growth_per_min": 57.52
+          "peak": 815,
+          "growth": 7.6,
+          "growth_per_min": 30.19
         },
         "output_check": {
           "passed": true,
@@ -605,7 +667,7 @@
           "kill_test": null
         },
         "baseline": {
-          "speedup": 2.98,
+          "speedup": 2.08,
           "events_matching": 10,
           "events_in_baseline": 12,
           "events_now": 12,
@@ -618,28 +680,28 @@
         "video_frames": 1502,
         "video_fps": 25.033333333333335,
         "speed": {
-          "fps": 34.59,
-          "x_real_time": 1.38,
+          "fps": 21.72,
+          "x_real_time": 0.87,
           "frames_read": 1502,
           "frames_processed": 1502,
-          "fps_first_tenth": 26.89,
-          "fps_last_tenth": 40.03,
-          "wall_s_end_to_end": 45.93
+          "fps_first_tenth": 18.84,
+          "fps_last_tenth": 17.84,
+          "wall_s_end_to_end": 71.08
         },
         "latency_ms": {
-          "p50": 130.0,
-          "p95": 309.6,
-          "max": 634.0
+          "p50": 233.6,
+          "p95": 509.4,
+          "max": 951.9
         },
         "cpu": {
-          "cpu_s": 414.7,
-          "avg_cores": 9.03,
-          "avg_load_pct_of_machine": 56.4
+          "cpu_s": 589.2,
+          "avg_cores": 8.29,
+          "avg_load_pct_of_machine": 51.8
         },
         "memory_mb": {
-          "peak": 429,
-          "growth": 21.6,
-          "growth_per_min": 40.41
+          "peak": 432,
+          "growth": 1.2,
+          "growth_per_min": 1.45
         },
         "output_check": {
           "passed": true,
@@ -650,8 +712,8 @@
           "kill_test": null
         },
         "baseline": {
-          "speedup": 7.09,
-          "events_matching": 4,
+          "speedup": 4.45,
+          "events_matching": 5,
           "events_in_baseline": 6,
           "events_now": 6,
           "visitors_in_baseline": 3

@@ -1,0 +1,33 @@
+2026-11-29 22:58:18,164 start: 0 known faces
+2026-11-29 22:58:18,496 t=0.00 tracking start track=1 bbox=[1444, 649, 1554, 792]
+2026-11-29 22:58:18,496 t=0.00 tracking start track=2 bbox=[2244, 597, 2332, 702]
+2026-11-29 22:58:21,551 t=2.24 tracking lost track=2 face_id=None
+2026-11-29 22:58:24,550 t=3.60 tracking lost track=1 face_id=None
+2026-11-29 22:58:30,691 t=6.95 tracking start track=3 bbox=[1631, 0, 1674, 35]
+2026-11-29 22:58:32,158 t=8.07 tracking start track=4 bbox=[1507, 0, 1552, 36]
+2026-11-29 22:58:35,545 t=11.03 embedding track=3 quality=0.71 best=None sim=-1.000
+2026-11-29 22:58:35,552 t=11.03 registration face_id=1 track=3 quality=0.71
+2026-11-29 22:58:35,581 t=6.95 entry face_id=1 bbox=[1631, 0, 1674, 36] crop=logs/entries/2026-11-29/1_entry_6.95.jpg
+2026-11-29 22:58:35,799 t=11.11 embedding track=3 quality=0.53 best=1 sim=0.605
+2026-11-29 22:58:37,470 t=12.14 embedding track=3 quality=0.75 best=1 sim=0.497
+2026-11-29 22:58:37,878 t=12.30 embedding track=3 quality=0.55 best=1 sim=0.783
+2026-11-29 22:58:38,748 t=13.10 embedding track=4 quality=0.52 best=None sim=0.177
+2026-11-29 22:58:38,757 t=13.10 registration face_id=2 track=4 quality=0.52
+2026-11-29 22:58:38,767 t=8.07 entry face_id=2 bbox=[1508, 0, 1553, 36] crop=logs/entries/2026-11-29/2_entry_8.07.jpg
+2026-11-29 22:58:39,243 t=13.30 embedding track=4 quality=0.51 best=2 sim=0.809
+2026-11-29 22:58:39,484 t=13.42 embedding track=3 quality=0.65 best=1 sim=0.626
+2026-11-29 22:58:40,464 t=14.14 embedding track=4 quality=0.63 best=2 sim=0.730
+2026-11-29 22:58:42,392 t=15.46 tracking lost track=3 face_id=1
+2026-11-29 22:58:44,165 t=16.06 tracking lost track=4 face_id=2
+2026-11-29 22:58:45,128 t=14.38 exit face_id=1 bbox=[2650, 959, 2687, 1092] crop=logs/exits/2026-11-29/1_exit_14.38.jpg
+2026-11-29 22:58:45,867 t=14.98 exit face_id=2 bbox=[2374, 1336, 2540, 1516] crop=logs/exits/2026-11-29/2_exit_14.98.jpg
+2026-11-29 22:59:15,614 t=41.15 tracking start track=5 bbox=[409, 51, 444, 94]
+2026-11-29 22:59:16,532 t=41.46 tracking start track=6 bbox=[432, 50, 467, 94]
+2026-11-29 22:59:17,442 t=42.18 tracking lost track=5 face_id=None
+2026-11-29 22:59:19,728 t=43.94 embedding track=6 quality=0.50 best=None sim=0.179
+2026-11-29 22:59:19,739 t=43.94 registration face_id=3 track=6 quality=0.50
+2026-11-29 22:59:19,752 t=41.46 entry face_id=3 bbox=[432, 51, 468, 95] crop=logs/entries/2026-11-29/3_entry_41.46.jpg
+2026-11-29 22:59:21,074 t=45.22 embedding track=6 quality=0.65 best=3 sim=0.628
+2026-11-29 22:59:23,779 t=48.58 embedding track=6 quality=0.50 best=3 sim=0.616
+2026-11-29 22:59:25,743 t=50.49 tracking lost track=6 face_id=3
+2026-11-29 22:59:27,243 t=49.41 exit face_id=3 bbox=[0, 722, 45, 843] crop=logs/exits/2026-11-29/3_exit_49.41.jpg

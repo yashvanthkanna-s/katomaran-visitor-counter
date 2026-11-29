@@ -25,7 +25,7 @@ Rather than a rigid fixed `detection_frame_skip`, `AdaptiveScheduler` combines t
   - `recovery`: `min_skip` (`2`) for `0.4 s` after an identified track is lost.
   - `active_motion`: `base_skip` (`2`) when tracks are new (`hits < 3`) or unidentified, preserving phase alignment with baseline.
   - `active_steady`: `active_skip` (`3`, `120 ms` at 25 fps) once all visible tracks are identified and steady (`hits >= 3`), protected by velocity-assisted IoU.
-  - `empty_motion` → `empty_motion_backoff`: steps from `2` to `4` only after 4 consecutive moving-yet-empty cycles (e.g., walking away with backs turned).
+  - `empty_motion`: stays at `base_skip` (`2`) by default (`adaptive_empty_motion_skip=2` in `balanced`) so brief 2-frame face glances during active motion (such as `record_20250620_190928.mp4` frames 553–554) are never skipped; `performance` profile enables `adaptive_empty_motion_skip=6` for maximum throughput (`47.75 fps` on `190324`).
   - `idle` → `motion_wake`: stretches to `idle_skip` (`6`) on static empty scenes, waking **immediately** on the first frame where `MotionProbe` detects movement.
 - **Smart Mirror Fallback (`mirror_fallback="auto"`)**: Resizes the frame once in `Detector.detect_with_mirror()`, flipping only the `640×360` resized buffer instead of copying/resizing 25 MB 4K frames, and suppresses mirrored YOLO completely on static empty frames.
 

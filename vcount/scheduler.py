@@ -50,7 +50,7 @@ class AdaptiveScheduler:
         self.base_skip = max(1, int(cfg.get("detection_frame_skip", 2)))
         self.min_skip = max(1, int(cfg.get("adaptive_min_skip", self.base_skip)))
         self.active_skip = max(self.base_skip, int(cfg.get("adaptive_active_skip", 3)))
-        self.empty_motion_skip = max(self.base_skip, int(cfg.get("adaptive_empty_motion_skip", 4)))
+        self.empty_motion_skip = max(self.base_skip, int(cfg.get("adaptive_empty_motion_skip", self.base_skip)))
         self.idle_skip = max(self.active_skip, int(cfg.get("adaptive_idle_skip", 6)))
         self.mirror_mode = str(cfg.get("mirror_fallback", "auto")).lower()
         self.mirror_interval = max(1, int(cfg.get("mirror_interval", 4)))
