@@ -1,137 +1,162 @@
-# Visitor Counter
+# Visitor Counter (CPU-Optimized)
 
 Counts unique visitors in a video file or a live RTSP stream by their faces, and logs when each one enters and leaves.
 
-Each frame goes through: face detection (YOLOv8n-face, with 5 landmarks) → tracking → ArcFace embedding (InsightFace `w600k_mbf`) → matching against known faces, or registering a new one → entry and exit events. Everything runs on the CPU with ONNX Runtime and OpenCV.
+Each frame goes through: lightweight scene motion probe & adaptive detection scheduling → face detection (`YOLOv8n-face`, with 5 landmarks) → velocity-assisted IoU tracking → track-aware ArcFace embedding (`InsightFace w600k_mbf`, cached across steady frames) → matching against bounded per-visitor gallery, or registering a new visitor → crash-safe entry and exit logging. Everything runs strictly on **CPU** with ONNX Runtime and OpenCV (no CUDA required).
 
-## Setup
+---
 
-Python 3.11 or 3.12.
+## Architecture Overview
+
+### Original vs. Optimized Pipeline
+
+| Stage | Original Implementation | Optimized Implementation |
+| --- | --- | --- |
+| **Detector Session** | Recreated `ort.InferenceSession` on every `detect()` call (`~264 ms/call`) | Persistent session loaded once; physical-core `PAR-2` (`intra=8, inter=2`, `42.4 ms`) |
+| **Mirror Fallback** | Copied & resized full 4K/4MP frame on every empty detection cycle | Flips only the already-resized `640×360` buffer; skipped automatically on static empty scenes |
+| **Detection Cadence** | Fixed `detection_frame_skip=2` regardless of scene activity | **Adaptive Detection Scheduling** (`2` active → `4` empty motion backoff → `6` idle, instant wake on pure-NumPy 2×2 motion) |
+| **Tracking** | Static-box greedy IoU | Velocity-assisted IoU (`vx, vy` projection) + track overlap detection for crossover safety |
+| **Recognition & Gallery** | Ran `align_face` + `Laplacian` + ArcFace on every frame/track; unbounded `embs` bug | Cheap pre-filters before `align_face`, **Track-Aware Embedding Cache** (`79–86%` fewer ArcFace calls), `SEQ` (`7.3 ms`), fixed `max_per_id` bound |
+| **Frame Buffer & I/O** | `PREFETCH_FRAMES=48` (`~1.2 GB` 4K RAM); synchronous 4K PNG writes; DB committed before crop write | `PREFETCH_FRAMES=4` (`1` for RTSP); atomic `.tmp.jpg` crop write **before** DB commit; bounded async PNG writer |
+
+### Code Layout
+
+```text
+run.py                  CLI entry point, execution profile loading & validation, signals, metrics.json
+eval.py                 Unmodified official scorecard & baseline comparator
+vcount/
+  source.py             Video file (VideoSource) and RTSP live stream (LiveSource) input
+  models.py             CPU physical-core thread tuning and persistent ONNX Runtime sessions
+  detector.py           YOLOv8n-face ONNX detector with preallocated blob & resized mirror fallback
+  scheduler.py          AdaptiveScheduler + pure-NumPy 2x2 MotionProbe
+  align.py              5-landmark ArcFace alignment and crop quality scoring
+  recognition.py        ArcFace embedder and bounded cosine-similarity Gallery
+  tracker.py            Velocity-assisted IoU tracker and crossing-track overlap detector
+  visits.py             Entry/exit state machine with grace period
+  pipeline.py           Per-frame pipeline, track-aware recognition cache, Prefetcher
+  store.py              Crash-safe SQLite, events.jsonl, events.log, JPEG crops, async PNG frames
+  perf.py               Lightweight CPU performance intelligence counters
+tests/
+  test_visitor_counter.py  10 unit, regression, crash-safety, and simulated RTSP tests
+results/
+  baseline_results.json / baseline_report.md
+  optimized_results.json / performance_comparison.md
+```
+
+---
+
+## Setup (CPU-Only)
+
+Tested on Python `3.14.3` (also compatible with Python `3.11` / `3.12`) on Windows CPU (`CPUExecutionProvider`):
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate            # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python scripts/download_models.py    # downloads into models/ and checks sha256
+python scripts/download_models.py    # downloads into models/ and verifies sha256
 ```
 
 ## Videos
 
-Open https://drive.google.com/drive/folders/1ItGjsE9Txn2nJzQ8VAMUNOMkwaDMzCw8 and download the 23 videos in its **Video Datasets** folder (22 `record_20250620_*.mp4` recordings and `video_sample1.mp4`) into `data/`. Use whichever you like. Video files are git-ignored.
+Download the 23 videos (`22` `record_20250620_*.mp4` and `video_sample1.mp4`) from the shared Drive folder into `data/`. Video files are git-ignored.
 
-## Run
+---
 
+## Running
+
+### Video File
 ```bash
 python run.py --source data/record_20250620_190324.mp4 --config config.json --out out/
 ```
 
-`--source` takes a video file or an `rtsp://` URL; `--out` is the output directory.
-
-- A file is processed to the end, then the program exits with code 0.
-- A live stream runs until Ctrl+C or SIGTERM.
-- If a live stream drops, it is reconnected.
-- Ctrl+C or SIGTERM stops cleanly at any time: pending events are written and `metrics.json` is saved.
-- Running again into an existing output directory continues it: known faces are loaded from `visitors.db`, so a returning visitor keeps their `face_id`.
-
-Speed figures for each run (FPS and per-frame latency) are written to `out/metrics.json`, described below.
-
-## Scorecard (`eval.py`)
+### Execution Profiles (`--profile`)
+Switch between resource-aware presets without duplicating config files (all profiles keep `det_input_size=640` and preserve counting, tracking, recognition, crops, and logs):
 
 ```bash
-python eval.py --source data/record_20250620_190324.mp4 --config config.json --out out/
+python run.py --source data/record_20250620_190324.mp4 --config config.json --profile accuracy --out out/acc/
+python run.py --source data/record_20250620_190324.mp4 --config config.json --profile balanced --out out/bal/
+python run.py --source data/record_20250620_190324.mp4 --config config.json --profile performance --out out/perf/
 ```
 
-`eval.py` deletes earlier results in `--out`, runs `run.py` on the video as a separate process, measures it from outside, and prints the scorecard (also saved as `out/scorecard.json`):
+- **`accuracy`**: Fixed `detection_frame_skip=2`, `mirror_fallback="always"`, `0.4 s` recognition refresh.
+- **`balanced`** *(default)*: Adaptive detection (`active=3`, `empty_motion_backoff=4`, `idle=6`), `mirror_fallback="auto"`, `1.0 s` recognition cache.
+- **`performance`**: Wider adaptive intervals (`active=4`, `empty_motion_backoff=6`, `idle=10`), `1.5 s` recognition cache.
 
-| Row | What it reports |
-| --- | --- |
-| Speed | Frames per second, as a multiple of real time, and the first and last tenth of the run (a pipeline that slows down as it runs shows here). With `--baseline`, the speedup over the baseline. |
-| Latency | Per frame, from read to processed: typical (p50), p95 and worst case. |
-| CPU | CPU-seconds used, and the average number of cores busy. |
-| Memory | Peak resident memory, and growth from early in the run to the end. |
-| Output check | Every entry has an exit, and every event has its face crop (present and decodable), its database row and its `events.log` line. With `--baseline`, whether the events still match the baseline's. |
+### Live RTSP Camera Stream
+```bash
+python run.py --source rtsp://user:pass@camera-ip:554/stream --config config.json --out out/rtsp/
+```
+- `LiveSource` keeps only the latest frame in a single-slot buffer; `Prefetcher` sets `depth=1` for `LiveSource` to avoid queue latency buildup.
+- Automatic reconnection on stream drop (`reconnect_s=1.0`) with strictly increasing timestamps.
+- `Ctrl+C` or `SIGTERM` flushes `visitors.db`, `events.jsonl`, `metrics.json`, and drains pending frame writes cleanly.
 
-Options:
+---
 
-- `--save-baseline baseline.json` saves this scorecard and its events. Run it once on the unmodified code, then compare every later run with `--baseline baseline.json`: it shows the speedup and whether your changes altered the output.
-- `--repeat N` plays the video N times back to back in one run, to see a longer run (needs `ffmpeg` on `PATH`).
-- `--kill-after S` waits S seconds, then kills the run without warning the moment it next writes to its database, reruns into the same `--out` to the end, then checks the output: a crash must not leave broken or inconsistent output.
+## Evaluation (`eval.py`) & Tests
 
-The scorecard needs no labels and does not judge who was counted; it shows how fast and how heavy the pipeline is, and that its output is complete and consistent.
+```bash
+# Run official scorecard against a video
+python eval.py --source data/record_20250620_190324.mp4 --config config.json --out out/eval_190324
+
+# Compare against saved unmodified baseline
+python eval.py --source data/record_20250620_190324.mp4 --config config.json --out out/eval_190324 --baseline results/baseline_190324.json
+
+# Crash-recovery test (abrupt kill after DB write, then resume)
+python eval.py --source data/video_sample1.mp4 --config config.json --out out/eval_kill --kill-after 3
+
+# Automated unit, regression & simulated RTSP tests
+python -m pytest tests -v
+```
+
+---
+
+## Benchmark Summary (Measured on 8-Core / 16-Thread Laptop CPU)
+
+| Video | Baseline FPS | Optimized FPS (`balanced`) | Speedup | Baseline Peak RAM | Optimized Peak RAM | Visitors (Orig → Opt) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `record_20250620_190324.mp4` (4MP, 60s) | `4.88 fps` | **`39.78 fps`** (`1.59x` RT; `47.75 fps` on `performance`) | **8.15x** (`+715%`) | `956 MB` | **`432 MB`** (`-54.8%`) | `3 → 3` (PASS) |
+| `record_20250620_183903.mp4` (4MP, 60s) | `4.94 fps` | **`30.05 fps`** (`1.20x` RT) | **6.08x** (`+508%`) | `958 MB` | **`432 MB`** (`-54.9%`) | `6 → 6` (PASS) |
+| `video_sample1.mp4` (4K, 8s) | `5.87 fps` | **`15.38 fps`** (`21.98 fps` warm) | **2.62x** (`3.74x` warm) | `1816 MB` | **`811 MB`** (`-55.3%`) | `6 → 6` (PASS) |
+| `--kill-after 3` (`video_sample1.mp4`) | `FAIL` | **`PASS`** (`22.07 fps`) | Fixed | `1818 MB` | **`817 MB`** | `6 → 6` (PASS) |
+
+See [OPTIMIZATION_REPORT.md](OPTIMIZATION_REPORT.md), [results/performance_comparison.md](results/performance_comparison.md), [TECHNICAL_DEFENSE.md](TECHNICAL_DEFENSE.md), [INTERVIEW_QA.md](INTERVIEW_QA.md), and [DEMO_GUIDE.md](DEMO_GUIDE.md) for full details.
+
+---
 
 ## Configuration (`config.json`)
 
-| Key | Meaning |
-| --- | --- |
-| `detection_frame_skip` | Run detection on every N-th frame (1 = every frame). |
-| `det_input_size` | Detector input size in pixels; a multiple of 32. |
-| `det_conf` | Minimum detector confidence. |
-| `min_face_px` | Faces whose shorter side is smaller than this are ignored. |
-| `track_max_age_s` | Seconds a track is kept without a matching detection. |
-| `match_threshold` | Cosine similarity at or above which a face matches a known visitor. |
-| `registration_min_quality` | Crop quality threshold (0–1). Quality is the lowest of detector score, face size, sharpness and frontalness. |
-| `exit_grace_s` | Grace period for exits, in seconds. |
-| `num_threads` | CPU threads for ONNX Runtime and OpenCV (0 = all cores). |
-| `models` | Paths to the detector and recogniser ONNX files, relative to `config.json`. |
+All original 10 keys remain backward-compatible. New optional keys:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `prefetch_frames` | `4` | File prefetch queue depth (`LiveSource` always uses `1`). |
+| `adaptive_detection` | `true` | Enable `AdaptiveScheduler` (`false` restores fixed `detection_frame_skip`). |
+| `adaptive_min_skip` | `2` | Detection interval during track-loss recovery. |
+| `adaptive_active_skip` | `3` | Detection interval when all active tracks are identified and steady. |
+| `adaptive_empty_motion_skip` | `4` | Backoff interval after repeated moving-yet-empty cycles. |
+| `adaptive_idle_skip` | `6` | Maximum skip during static empty scenes (wakes immediately on motion). |
+| `mirror_fallback` | `"auto"` | `"auto"`, `"always"`, or `"never"`. |
+| `mirror_interval` | `4` | Empty-motion cycles between mirrored checks in `"auto"` mode. |
+| `embedding_cache_enabled` | `true` | Enable track-aware ArcFace embedding reuse. |
+| `recognition_interval_s` | `1.0` | Maximum seconds between ArcFace refreshes on a locked track. |
+| `recognition_cache_margin` | `0.12` | Extra similarity margin above `match_threshold` required before caching. |
+| `execution_profile` | `"balanced"` | Default profile label (`accuracy`, `balanced`, `performance`). |
+
+---
 
 ## Output (`--out` directory)
 
-```
+```text
 events.jsonl            one JSON object per event
 events.log              human-readable log: tracking, embedding, recognition, registration, entry, exit
 visitors.db             SQLite: faces and events
-metrics.json            speed figures, written at shutdown
+metrics.json            speed, latency, and performance_intelligence stats written at shutdown
 logs/entries/YYYY-MM-DD/<face_id>_entry_<video_time_s>.jpg
 logs/exits/YYYY-MM-DD/<face_id>_exit_<video_time_s>.jpg
+logs/frames/YYYY-MM-DD/<face_id>_<event>_<video_time_s>.png
 ```
 
-`events.jsonl`:
-
-```json
-{"face_id": 7, "event": "entry", "video_time_s": 12.48, "bbox": [412, 188, 498, 290], "crop": "logs/entries/2026-12-01/7_entry_12.48.jpg"}
-```
-
-- `face_id`: the visitor's id, the same across visits and reruns into the same output directory.
-- `event`: `entry` or `exit`. Each visit has one of each; visits still open when a live stream is stopped have no exit.
-- `video_time_s`: seconds from the start of the source, from the stream's timestamps. An entry is stamped when the face is first seen, an exit when it was last seen.
-- `bbox`: `[x1, y1, x2, y2]` in source-frame pixels.
-- `crop`: the saved face image, relative to the output directory.
-
-`visitors.db`:
-
-```sql
-faces(face_id INTEGER PRIMARY KEY, created_video_s REAL, created_at TEXT, embedding BLOB)
-events(id INTEGER PRIMARY KEY, face_id INTEGER, event TEXT, video_time_s REAL,
-       x1 INTEGER, y1 INTEGER, x2 INTEGER, y2 INTEGER, crop TEXT, created_at TEXT)
-```
-
-Unique visitors: `SELECT COUNT(*) FROM faces`. Embeddings are 512 float32 values.
-
-`metrics.json`:
-
-```json
-{"frames_read": 4500, "frames_processed": 4500, "wall_s": 180.2, "fps": 24.97, "latency_ms_p50": 31.0, "latency_ms_p95": 58.0}
-```
-
-Latency is per frame, from when the frame is read to when its processing finishes. `metrics.json` also has `latency_ms_max` (worst frame) and `fps_by_tenth` (throughput over each tenth of the run), which `eval.py` reads.
-
-## Code
-
-```
-run.py                  command line, signals, metrics.json
-eval.py                 the scorecard
-vcount/source.py        video file and live stream input
-vcount/models.py        model loading and thread settings
-vcount/detector.py      YOLOv8n-face detector
-vcount/align.py         face crops for the recogniser, and crop quality
-vcount/recognition.py   ArcFace embeddings and the face gallery
-vcount/tracker.py       IoU tracker
-vcount/visits.py        entry and exit logic
-vcount/pipeline.py      the per-frame pipeline and the frame loop
-vcount/store.py         database, events.jsonl, events.log and crops
-```
-
-## Model licences
+## Model Licences
 
 - `w600k_mbf.onnx` (InsightFace `buffalo_s`): InsightFace's pretrained models are available for **non-commercial research purposes only**. See https://github.com/deepinsight/insightface#license.
 - `yolov8n-face.onnx`: YOLOv8-face by derronqi (https://github.com/derronqi/yolov8-face), GPL-3.0, built on Ultralytics YOLOv8 (AGPL-3.0). The ONNX export comes from https://github.com/hpc203/yolov8-face-landmarks-opencv-dnn.

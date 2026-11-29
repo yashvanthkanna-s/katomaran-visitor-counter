@@ -8,6 +8,54 @@
   "exit_grace_s": 2.0,
   "registration_min_quality": 0.5,
   "match_threshold": 0.4,
+  "prefetch_frames": 4,
+  "adaptive_detection": true,
+  "adaptive_min_skip": 2,
+  "adaptive_active_skip": 3,
+  "adaptive_empty_motion_skip": 4,
+  "adaptive_idle_skip": 6,
+  "mirror_fallback": "auto",
+  "mirror_interval": 4,
+  "embedding_cache_enabled": true,
+  "recognition_interval_s": 1.0,
+  "recognition_cache_margin": 0.12,
+  "execution_profile": "balanced",
+  "profiles": {
+    "accuracy": {
+      "detection_frame_skip": 2,
+      "adaptive_detection": false,
+      "mirror_fallback": "always",
+      "embedding_cache_enabled": true,
+      "recognition_interval_s": 0.4,
+      "recognition_cache_margin": 0.15
+    },
+    "balanced": {
+      "detection_frame_skip": 2,
+      "adaptive_detection": true,
+      "adaptive_min_skip": 2,
+      "adaptive_active_skip": 3,
+      "adaptive_empty_motion_skip": 4,
+      "adaptive_idle_skip": 6,
+      "mirror_fallback": "auto",
+      "mirror_interval": 4,
+      "embedding_cache_enabled": true,
+      "recognition_interval_s": 1.0,
+      "recognition_cache_margin": 0.12
+    },
+    "performance": {
+      "detection_frame_skip": 2,
+      "adaptive_detection": true,
+      "adaptive_min_skip": 2,
+      "adaptive_active_skip": 4,
+      "adaptive_empty_motion_skip": 6,
+      "adaptive_idle_skip": 10,
+      "mirror_fallback": "auto",
+      "mirror_interval": 6,
+      "embedding_cache_enabled": true,
+      "recognition_interval_s": 1.5,
+      "recognition_cache_margin": 0.08
+    }
+  },
   "models": {
     "detector": "models/yolov8n-face.onnx",
     "recognizer": "models/w600k_mbf.onnx"

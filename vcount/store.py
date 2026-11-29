@@ -2,7 +2,9 @@
 import json
 import logging
 import os
+import queue
 import sqlite3
+import threading
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -30,7 +32,6 @@ class Store:
         self._reconcile_jsonl()
         self.jsonl = open(self.out / "events.jsonl", "a", encoding="utf-8")
         self.pending_lines = []
-        self.pending_crops = []
 
         self.log = logging.getLogger(f"vcount.{self.out.resolve()}")
         self.log.setLevel(logging.INFO)
@@ -38,6 +39,11 @@ class Store:
         self._handler = logging.FileHandler(self.out / "events.log", encoding="utf-8")
         self._handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
         self.log.addHandler(self._handler)
+
+        self._frame_queue = queue.Queue(maxsize=16)
+        self._frame_stop = object()
+        self._frame_thread = threading.Thread(target=self._frame_writer, daemon=True)
+        self._frame_thread.start()
 
     def _reconcile_jsonl(self):
         """After a crash: drop a torn last line, then re-append lines for committed rows that missed theirs.
@@ -88,7 +94,11 @@ class Store:
         rel = f"logs/{folder}/{datetime.now():%Y-%m-%d}/{ev.face_id}_{ev.event}_{t:.2f}.jpg"
         path = self.out / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.pending_crops.append((path, ev.crop))
+        # Write the crop atomically before committing the database row so a kill after DB write
+        # never leaves a committed event pointing to a missing or half-written crop.
+        tmp_crop = path.with_name(f".{path.stem}.tmp.jpg")
+        cv2.imwrite(str(tmp_crop), ev.crop, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        os.replace(tmp_crop, path)
 
         self.db.execute(
             "INSERT INTO events(face_id, event, video_time_s, x1, y1, x2, y2, crop, created_at) "
@@ -101,7 +111,7 @@ class Store:
         self.log.info("t=%.2f %s face_id=%d bbox=%s crop=%s", t, ev.event, ev.face_id, bbox, rel)
 
     def flush(self):
-        """Commit this frame's rows, append their events.jsonl lines, then save the crops."""
+        """Commit any open transaction and append pending events.jsonl lines."""
         if self.db.in_transaction:
             self.db.commit()
         if self.pending_lines:
@@ -109,12 +119,29 @@ class Store:
             self.jsonl.flush()
             os.fsync(self.jsonl.fileno())
             self.pending_lines = []
-        for path, crop in self.pending_crops:
-            cv2.imwrite(str(path), crop, [cv2.IMWRITE_JPEG_QUALITY, 90])
-        self.pending_crops = []
+
+    def _frame_writer(self):
+        while True:
+            item = self._frame_queue.get()
+            if item is self._frame_stop:
+                self._frame_queue.task_done()
+                break
+            path, frame = item
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_name(f".{path.stem}.tmp.png")
+                cv2.imwrite(str(tmp), frame, [cv2.IMWRITE_PNG_COMPRESSION, 1])
+                os.replace(tmp, path)
+            except Exception as err:
+                self.log.warning("frame save failed for %s: %s", path, err)
+            finally:
+                self._frame_queue.task_done()
 
     def close(self):
         self.flush()
+        if self._frame_thread.is_alive():
+            self._frame_queue.put(self._frame_stop)
+            self._frame_thread.join(timeout=30)
         self.db.close()
         self.jsonl.close()
         self.log.removeHandler(self._handler)
@@ -122,5 +149,9 @@ class Store:
 
     def save_frame(self, frame, ev):
         path = self.out / f"logs/frames/{datetime.now():%Y-%m-%d}/{ev.face_id}_{ev.event}_{ev.video_time_s:.2f}.png"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(path), frame)
+        frame_copy = frame.copy()
+        try:
+            self._frame_queue.put_nowait((path, frame_copy))
+        except queue.Full:
+            # Bounded queue full: block until space or fall back cleanly without dropping frames.
+            self._frame_queue.put((path, frame_copy))

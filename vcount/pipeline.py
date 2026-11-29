@@ -5,9 +5,12 @@ import time
 
 import numpy as np
 
-from .align import align_face, face_quality
+from .align import GOOD_FACE_PX, align_face, face_quality, frontalness
 from .detector import Detection
+from .perf import PerfStats
 from .recognition import Gallery
+from .scheduler import AdaptiveScheduler
+from .source import LiveSource
 from .tracker import Tracker
 from .visits import Visits
 
@@ -41,34 +44,71 @@ class Pipeline:
         self.skip = max(1, int(cfg["detection_frame_skip"]))
         self.min_face_px = cfg["min_face_px"]
         self.registration_min_quality = cfg["registration_min_quality"]
+        self.prefetch_frames = max(1, int(cfg.get("prefetch_frames", PREFETCH_FRAMES)))
+        self.embedding_cache_enabled = bool(cfg.get("embedding_cache_enabled", True))
+        self.recognition_interval_s = float(cfg.get("recognition_interval_s", 1.0))
+        self.rec_cache_margin = float(cfg.get("recognition_cache_margin", 0.12))
         self.gallery = Gallery(cfg["match_threshold"])
         for face_id, emb in store.load_faces():
             self.gallery.add(face_id, emb)
         self.tracker = Tracker(cfg["track_max_age_s"])
         self.visits = Visits(cfg["exit_grace_s"])
+        self.scheduler = AdaptiveScheduler(cfg)
+        self.perf = PerfStats()
         self.frame_idx = 0
         self.log.info("start: %d known faces", len(self.gallery.embs))
 
     def process(self, frame, t):
         self.frame_idx += 1
-        if (self.frame_idx - 1) % self.skip:
-            return  # detection runs on every `detection_frame_skip`-th frame
+        run_det, motion_active, sched_state = self.scheduler.should_detect(
+            self.frame_idx, frame, t, self.tracker.tracks
+        )
+        self.perf.scheduler_states[sched_state] += 1
+        if not run_det:
+            self.perf.yolo_skipped_frames += 1
+            if self.visits.open:
+                expired = self.visits.expire(t)
+                if expired:
+                    for ev in expired:
+                        self.store.add_event(ev)
+                        self.store.save_frame(frame, ev)
+                    self.store.flush()
+            return
 
-        dets = self.detector.detect(frame)
-        if not dets:
-            # Nothing found: try the mirror image as well. The detector misses more faces turned to
-            # one side than to the other, and mirroring swaps the sides.
-            dets = unmirror(self.detector.detect(np.ascontiguousarray(frame[:, ::-1])), frame.shape[1])
+        t_det0 = time.perf_counter()
+        if hasattr(self.detector, "detect_with_mirror"):
+            dets, mirrored = self.detector.detect_with_mirror(
+                frame, lambda: self.scheduler.should_mirror(t, self.tracker.tracks, motion_active)
+            )
+            self.perf.yolo_calls += 1 + int(mirrored)
+            self.perf.yolo_mirror_calls += int(mirrored)
+        else:
+            dets = self.detector.detect(frame)
+            self.perf.yolo_calls += 1
+            if not dets and self.scheduler.should_mirror(t, self.tracker.tracks, motion_active):
+                dets = unmirror(self.detector.detect(np.ascontiguousarray(frame[:, ::-1])), frame.shape[1])
+                self.perf.yolo_calls += 1
+                self.perf.yolo_mirror_calls += 1
+        self.perf.yolo_time_s += time.perf_counter() - t_det0
+
         dets = [d for d in dets if d.size >= self.min_face_px]
+        t_trk0 = time.perf_counter()
         matched, new, removed = self.tracker.update(dets, t)
+        self.perf.tracker_time_s += time.perf_counter() - t_trk0
+        self.scheduler.record_cycle(self.frame_idx, t, self.tracker.tracks, matched, new, removed, motion_active)
+
         for tr in new:
             tr.first_crop = crop_face(frame, tr.det.bbox)
             self.log.info("t=%.2f tracking start track=%d bbox=%s", t, tr.track_id, tr.det.bbox.astype(int).tolist())
         for tr in removed:
             self.log.info("t=%.2f tracking lost track=%d face_id=%s", t, tr.track_id, tr.face_id)
 
+        overlapping = self.tracker.overlapping_ids() if len(self.tracker.tracks) > 1 else set()
         for tr in matched + new:
-            self._recognise(tr, frame, t)
+            if self._should_recognise(tr, t, tr.track_id in overlapping):
+                self._recognise(tr, frame, t)
+            else:
+                self.perf.arcface_skipped_cached += 1
             if tr.face_id is None:
                 continue
             ev = self.visits.seen(
@@ -82,22 +122,69 @@ class Pipeline:
             self.store.save_frame(frame, ev)
         self.store.flush()
 
+    def _should_recognise(self, tr, t, is_overlapping):
+        """Return True when ArcFace inference is needed for this track."""
+        if not self.embedding_cache_enabled or tr.face_id is None or is_overlapping:
+            return True
+        if tr.rec_count < 2:
+            return True
+        if tr.last_rec_sim < self.gallery.threshold + self.rec_cache_margin:
+            return True
+        if (t - tr.last_rec_t) >= self.recognition_interval_s:
+            return True
+        if tr.last_rec_bbox is not None:
+            ob = tr.last_rec_bbox
+            nb = tr.det.bbox
+            old_area = max(1.0, float((ob[2] - ob[0]) * (ob[3] - ob[1])))
+            new_area = max(1.0, float((nb[2] - nb[0]) * (nb[3] - nb[1])))
+            ratio = new_area / old_area
+            if ratio > 1.45 or ratio < 0.65:
+                return True
+        return False
+
     def _recognise(self, tr, frame, t):
-        aligned = align_face(frame, tr.det)
-        quality = face_quality(tr.det, aligned)
+        # Cheap geometric/score bounds: face_quality is min(score, size, sharpness, frontalness),
+        # so skip expensive affine warp and Laplacian if any cheap term already fails the threshold.
+        det = tr.det
+        if det.score < self.registration_min_quality:
+            self.perf.arcface_skipped_prefilter += 1
+            return
+        if det.size / GOOD_FACE_PX < self.registration_min_quality:
+            self.perf.arcface_skipped_prefilter += 1
+            return
+        if frontalness(det.kps) < self.registration_min_quality:
+            self.perf.arcface_skipped_prefilter += 1
+            return
+        self.perf.align_calls += 1
+        aligned = align_face(frame, det)
+        quality = face_quality(det, aligned)
         if quality < self.registration_min_quality:
+            self.perf.arcface_skipped_prefilter += 1
             return  # blurry, small or side-on: wait for a better crop
+
+        t_rec0 = time.perf_counter()
         emb = self.embedder.embed(aligned)
+        self.perf.arcface_time_s += time.perf_counter() - t_rec0
+        self.perf.arcface_calls += 1
+
         best_id, sim = self.gallery.match(emb)
         self.log.info("t=%.2f embedding track=%d quality=%.2f best=%s sim=%.3f", t, tr.track_id, quality, best_id, sim)
 
         if tr.face_id is None:
             if best_id is not None:
                 tr.face_id = best_id
+                tr.rec_count = 1
+                tr.last_rec_t = t
+                tr.last_rec_sim = sim
+                tr.last_rec_bbox = det.bbox.copy()
                 self.log.info("t=%.2f recognition track=%d face_id=%d sim=%.3f", t, tr.track_id, best_id, sim)
             else:
                 tr.face_id = self.store.add_face(emb, t)
                 self.gallery.add(tr.face_id, emb)
+                tr.rec_count = 1
+                tr.last_rec_t = t
+                tr.last_rec_sim = 1.0
+                tr.last_rec_bbox = det.bbox.copy()
                 self.log.info("t=%.2f registration face_id=%d track=%d quality=%.2f", t, tr.face_id, tr.track_id, quality)
             return
 
@@ -106,9 +193,20 @@ class Pipeline:
             # The tracker followed the wrong face (people crossing): switch identity from here on.
             self.log.info("t=%.2f recognition track=%d face_id=%d->%d sim=%.3f", t, tr.track_id, tr.face_id, best_id, sim)
             tr.face_id = best_id
-            tr.first_t, tr.first_bbox, tr.first_crop = t, tr.det.bbox.copy(), crop_face(frame, tr.det.bbox)
+            tr.first_t, tr.first_bbox, tr.first_crop = t, det.bbox.copy(), crop_face(frame, det.bbox)
+            tr.rec_count = 1
+            tr.last_rec_t = t
+            tr.last_rec_sim = sim
+            tr.last_rec_bbox = det.bbox.copy()
         elif own >= self.gallery.threshold:
             self.gallery.add(tr.face_id, emb)
+            tr.rec_count += 1
+            tr.last_rec_t = t
+            tr.last_rec_sim = own
+            tr.last_rec_bbox = det.bbox.copy()
+        else:
+            # Uncertain match: keep refreshing without updating cache timestamp/confidence.
+            tr.last_rec_sim = own
 
     def finish(self):
         """End of a file: close every open visit."""
@@ -117,7 +215,7 @@ class Pipeline:
         self.store.flush()
 
 
-PREFETCH_FRAMES = 48  # two seconds of 25 fps video, so a slow detector frame never stalls the decoder
+PREFETCH_FRAMES = 4  # small bounded buffer overlaps decode & inference without hoarding 4K frames in RAM
 END = object()
 
 
@@ -160,7 +258,8 @@ class Prefetcher:
 def run(pipeline, source, stop):
     """Frame loop. Returns the metrics.json dict."""
     latencies, done = [], []  # per frame: read-to-finished in ms, finish time in s since start
-    frames = Prefetcher(source)
+    depth = 1 if isinstance(source, LiveSource) else int(getattr(pipeline, "prefetch_frames", PREFETCH_FRAMES))
+    frames = Prefetcher(source, depth=depth)
     ended = False
     start = time.perf_counter()
     try:
@@ -192,6 +291,7 @@ def run(pipeline, source, stop):
         "latency_ms_p95": round(float(np.percentile(lat, 95)), 1),
         "latency_ms_max": round(float(lat.max()), 1),
         "fps_by_tenth": fps_by_tenth(done),
+        "performance_intelligence": pipeline.perf.summary(),
     }
 
 

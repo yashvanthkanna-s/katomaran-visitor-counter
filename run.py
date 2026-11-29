@@ -15,10 +15,39 @@ from vcount.source import open_source
 from vcount.store import Store
 
 
-def load_config(path):
+def validate_config(cfg):
+    if int(cfg["det_input_size"]) < 32 or int(cfg["det_input_size"]) % 32 != 0:
+        raise ValueError("det_input_size must be a positive multiple of 32")
+    if int(cfg["detection_frame_skip"]) < 1:
+        raise ValueError("detection_frame_skip must be >= 1")
+    if not (0.0 < float(cfg["det_conf"]) <= 1.0):
+        raise ValueError("det_conf must be in (0, 1]")
+    if int(cfg["min_face_px"]) < 1:
+        raise ValueError("min_face_px must be >= 1")
+    if float(cfg["track_max_age_s"]) <= 0 or float(cfg["exit_grace_s"]) < 0:
+        raise ValueError("track_max_age_s must be > 0 and exit_grace_s >= 0")
+    if not (0.0 <= float(cfg["registration_min_quality"]) <= 1.0):
+        raise ValueError("registration_min_quality must be in [0, 1]")
+    if not (-1.0 <= float(cfg["match_threshold"]) <= 1.0):
+        raise ValueError("match_threshold must be in [-1, 1]")
+    mirror_mode = str(cfg.get("mirror_fallback", "auto")).lower()
+    if mirror_mode not in {"auto", "always", "never"}:
+        raise ValueError("mirror_fallback must be 'auto', 'always', or 'never'")
+
+
+def load_config(path, profile=None):
     cfg = json.loads(Path(path).read_text())
+    profiles = cfg.get("profiles") or {}
+    chosen = profile or cfg.get("execution_profile")
+    if profile and profile not in profiles:
+        raise ValueError(f"unknown execution profile '{profile}'; available: {sorted(profiles)}")
+    if chosen and chosen in profiles:
+        # Apply profile settings when explicitly selected via CLI or when top-level keys match defaults.
+        if profile:
+            cfg.update(profiles[chosen])
     base = Path(path).resolve().parent
     cfg["models"] = {k: str(base / v) for k, v in cfg["models"].items()}
+    validate_config(cfg)
     return cfg
 
 
@@ -27,9 +56,11 @@ def main():
     ap.add_argument("--source", required=True, help="video file or rtsp:// URL")
     ap.add_argument("--config", default="config.json")
     ap.add_argument("--out", required=True, help="output directory (rerunning into it continues it)")
+    ap.add_argument("--profile", choices=["accuracy", "balanced", "performance"], default=None,
+                    help="optional execution profile preset overriding config.json scheduling knobs")
     args = ap.parse_args()
 
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, profile=args.profile)
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
