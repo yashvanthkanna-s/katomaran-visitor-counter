@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from ui.components.layout import render_sidebar
+from ui.components.layout import render_sidebar, render_top_nav
 from ui.pages import live_monitor, overview, performance_lab, settings, system_logs, visitor_records
 from ui.services.backend_runner import backend_python
 from ui.services.data_loader import find_default_out_dir, list_output_dirs
@@ -72,6 +72,11 @@ PAGES = {
     "logs": system_logs.render,
     "settings": settings.render,
 }
+
+_nav_top = render_top_nav(st.session_state["page"])
+if _nav_top != st.session_state["page"]:
+    st.session_state["page"] = _nav_top
+    st.rerun()
 
 _page_slot = st.empty()
 with _page_slot.container(key=f"page_{st.session_state['page']}"):

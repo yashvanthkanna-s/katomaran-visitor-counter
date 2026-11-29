@@ -166,7 +166,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
             }
             for e in events
         ]
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
     else:
         st.markdown('<div class="nv-panel" style="color:#768176;">No visitor events recorded in this output directory yet.</div>',
                     unsafe_allow_html=True)

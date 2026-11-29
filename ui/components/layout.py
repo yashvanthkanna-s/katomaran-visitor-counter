@@ -69,7 +69,7 @@ def render_sidebar(active_page: str, backend_ok: bool, job_running: bool, active
         chosen = active_page
         for key, label in NAV_ITEMS:
             btn_type = "primary" if key == active_page else "secondary"
-            if st.button(label, key=f"nav_{key}", type=btn_type, use_container_width=True):
+            if st.button(label, key=f"nav_{key}", type=btn_type, width="stretch"):
                 chosen = key
 
         st.markdown(
@@ -97,6 +97,19 @@ def render_sidebar(active_page: str, backend_ok: bool, job_running: bool, active
             """,
             unsafe_allow_html=True,
         )
+    return chosen
+
+
+def render_top_nav(active_page: str) -> str:
+    """Render an always-visible horizontal page bar in the main workspace."""
+    chosen = active_page
+    with st.container(key="nv_topnav"):
+        cols = st.columns(len(NAV_ITEMS), gap="small")
+        for col, (key, label) in zip(cols, NAV_ITEMS):
+            with col:
+                btn_type = "primary" if key == active_page else "secondary"
+                if st.button(label, key=f"topnav_{key}", type=btn_type, width="stretch"):
+                    chosen = key
     return chosen
 
 

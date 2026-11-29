@@ -217,17 +217,17 @@ def render(out_dir: Path, job_telemetry: dict | None):
                 "Start Processing",
                 type="primary",
                 disabled=running or not selected_source,
-                use_container_width=True,
+                width="stretch",
             )
         with btn_col2:
             stop_clicked = st.button(
                 "Stop Safely",
                 type="secondary",
                 disabled=not running,
-                use_container_width=True,
+                width="stretch",
             )
         with btn_col3:
-            if st.button("Refresh", type="secondary", use_container_width=True):
+            if st.button("Refresh", type="secondary", width="stretch"):
                 st.rerun()
 
         if start_clicked and not running and selected_source:

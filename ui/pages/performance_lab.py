@@ -20,7 +20,7 @@ IMPROVEMENTS = [
     ),
     (
         "Adaptive Detection Scheduling",
-        "Pure-NumPy 2x2 MotionProbe + tracker state machine stretches idle scenes (skip=6) and empty-motion backoff (skip=4), waking immediately on movement.",
+        "Pure-NumPy 2x2 MotionProbe + tracker state machine stretches idle scenes (skip=6 in balanced, 10 in performance) while keeping empty-motion skip=2 in balanced (6 in performance), waking immediately on movement.",
     ),
     (
         "Track-Aware Recognition Caching",
@@ -99,7 +99,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
 
     if table_rows:
         st.markdown('<div class="nv-kicker">ORIGINAL VS. OPTIMIZED (BALANCED DEFAULT)</div>', unsafe_allow_html=True)
-        st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(table_rows), width="stretch", hide_index=True)
 
     st.markdown('<hr class="nv-divider">', unsafe_allow_html=True)
     col_a, col_b = st.columns([1.15, 0.85], gap="large")
@@ -137,7 +137,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
                     }
                 )
         if prof_rows:
-            st.dataframe(pd.DataFrame(prof_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(prof_rows), width="stretch", hide_index=True)
 
         if ds23 and ds23.get("videos"):
             st.markdown('<div class="nv-kicker" style="margin-top:1rem;">FULL 23-VIDEO DATASET COVERAGE</div>',

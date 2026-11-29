@@ -79,7 +79,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
             }
         )
 
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     st.markdown('<hr class="nv-divider">', unsafe_allow_html=True)
     st.markdown('<div class="nv-kicker">FACE CROP PREVIEW GALLERY</div>', unsafe_allow_html=True)
@@ -103,7 +103,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
             if crop_path and crop_path.is_file():
                 try:
                     img = Image.open(crop_path)
-                    st.image(img, use_container_width=True)
+                    st.image(img, width="stretch")
                 except Exception:
                     st.caption("Decode error")
             else:

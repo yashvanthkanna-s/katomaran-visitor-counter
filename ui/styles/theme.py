@@ -39,25 +39,46 @@ html, body, [class*="css"], .stApp {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-/* Hide default Streamlit chrome */
-#MainMenu, footer, header[data-testid="stHeader"] {
-  visibility: hidden !important;
-  height: 0 !important;
-}
-[data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] {
+/* Keep sidebar expand/collapse accessible while hiding Streamlit deploy/menu chrome */
+#MainMenu, footer, [data-testid="stDecoration"], [data-testid="stStatusWidget"],
+[data-testid="stToolbarActions"], [data-testid="stMainMenu"] {
   display: none !important;
+}
+header[data-testid="stHeader"] {
+  background: transparent !important;
+  border-bottom: none !important;
+  height: 2.75rem !important;
+}
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapseButton"] {
+  visibility: visible !important;
+  display: inline-flex !important;
+  opacity: 1 !important;
+}
+[data-testid="stExpandSidebarButton"] button,
+[data-testid="stSidebarCollapseButton"] button {
+  background-color: var(--nv-bg-sec) !important;
+  color: var(--nv-accent) !important;
+  border: 1px solid var(--nv-border) !important;
+  border-radius: 6px !important;
+}
+[data-testid="stExpandSidebarButton"] button:hover,
+[data-testid="stSidebarCollapseButton"] button:hover {
+  border-color: var(--nv-accent) !important;
 }
 
 /* Main container restraint */
 .block-container {
   max-width: 1440px !important;
-  padding: 1.75rem 2.25rem 3rem 2.25rem !important;
+  padding: 0.75rem 2.25rem 3rem 2.25rem !important;
 }
 
 /* Narrow, structured sidebar */
 section[data-testid="stSidebar"] {
   background-color: var(--nv-bg-sec) !important;
   border-right: 1px solid var(--nv-border) !important;
+}
+section[data-testid="stSidebar"][aria-expanded="true"] {
   min-width: 244px !important;
   max-width: 244px !important;
 }
@@ -65,6 +86,37 @@ section[data-testid="stSidebar"] > div {
   padding-top: 1.25rem !important;
   padding-left: 1rem !important;
   padding-right: 1rem !important;
+}
+
+/* Top page switcher strip (remains accessible even if sidebar is collapsed) */
+.st-key-nv_topnav {
+  background-color: var(--nv-bg-sec);
+  border: 1px solid var(--nv-border);
+  border-radius: 8px;
+  padding: 0.35rem 0.45rem;
+  margin-bottom: 1.1rem;
+}
+.st-key-nv_topnav .stButton > button {
+  border-radius: 6px !important;
+  padding: 0.38rem 0.55rem !important;
+  font-size: 0.80rem !important;
+  white-space: nowrap !important;
+}
+.st-key-nv_topnav .stButton > button[kind="secondary"] {
+  background-color: transparent !important;
+  color: var(--nv-text-sec) !important;
+  border-color: transparent !important;
+}
+.st-key-nv_topnav .stButton > button[kind="secondary"]:hover {
+  background-color: var(--nv-bg-elev) !important;
+  color: var(--nv-text) !important;
+  border-color: var(--nv-border) !important;
+}
+.st-key-nv_topnav .stButton > button[kind="primary"] {
+  background-color: var(--nv-bg-elev) !important;
+  color: var(--nv-accent) !important;
+  border: 1px solid var(--nv-border) !important;
+  border-bottom: 2px solid var(--nv-accent) !important;
 }
 
 /* Sidebar nav buttons */

@@ -35,7 +35,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
             time_prefix = st.text_input("Timestamp Prefix", placeholder="e.g. 2026-11-29 21:46").strip()
         with c4:
             st.write("")
-            if st.button("Refresh Logs", type="secondary", use_container_width=True):
+            if st.button("Refresh Logs", type="secondary", width="stretch"):
                 st.rerun()
 
         filtered = []
@@ -72,7 +72,7 @@ def render(out_dir: Path, job_telemetry: dict | None):
                     data="\n".join(raw_lines),
                     file_name=f"{out_dir.name}_events.log",
                     mime="text/plain",
-                    use_container_width=True,
+                    width="stretch",
                 )
         with d2:
             if proc_lines:
@@ -97,18 +97,19 @@ def render(out_dir: Path, job_telemetry: dict | None):
         hist = []
         for d in dirs[:30]:
             m = load_metrics(d)
+            pi = (m.get("performance_intelligence") or {}) if m else {}
             hist.append(
                 {
                     "Output Dir": d.name,
-                    "Frames": m.get("frames_processed") if m else "—",
-                    "FPS": m.get("fps") if m else "—",
-                    "p50 (ms)": m.get("latency_ms_p50") if m else "—",
-                    "YOLO Calls": (m.get("performance_intelligence") or {}).get("yolo_calls") if m else "—",
-                    "ArcFace Cached Skips": (m.get("performance_intelligence") or {}).get("arcface_skipped_cached") if m else "—",
+                    "Frames": int(m["frames_processed"]) if m and m.get("frames_processed") is not None else None,
+                    "FPS": float(m["fps"]) if m and m.get("fps") is not None else None,
+                    "p50 (ms)": float(m["latency_ms_p50"]) if m and m.get("latency_ms_p50") is not None else None,
+                    "YOLO Calls": int(pi["yolo_calls"]) if pi.get("yolo_calls") is not None else None,
+                    "ArcFace Cached Skips": int(pi["arcface_skipped_cached"]) if pi.get("arcface_skipped_cached") is not None else None,
                 }
             )
         if hist:
-            st.dataframe(pd.DataFrame(hist), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(hist), width="stretch", hide_index=True)
         else:
             st.info("No previous run directories found under out/.")
 
