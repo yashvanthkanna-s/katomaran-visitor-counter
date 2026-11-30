@@ -47,9 +47,15 @@ if chosen_page != st.session_state["page"]:
     st.rerun()
 
 # Compact run-directory switcher in sidebar footer when browsing past outputs
+def _on_sidebar_run_change():
+    picked = st.session_state.get("sidebar_run_pick")
+    if picked:
+        st.session_state["selected_out_dir"] = (PROJECT_ROOT / "out" / picked).resolve()
+
+
 with st.sidebar:
     avail_outs = list_output_dirs()
-    if avail_outs and not running:
+    if avail_outs and not running and st.session_state["page"] != "live":
         st.markdown('<div class="nv-kicker" style="margin-top:0.8rem;padding-left:0.25rem;">Inspect Output Run</div>',
                     unsafe_allow_html=True)
         labels = [str(p.relative_to(PROJECT_ROOT / "out")) for p in avail_outs]
@@ -58,11 +64,15 @@ with st.sidebar:
             cur_idx = labels.index(cur_rel)
         except ValueError:
             cur_idx = 0
-        picked = st.selectbox("Run Directory", labels, index=cur_idx, label_visibility="collapsed")
-        picked_path = (PROJECT_ROOT / "out" / picked).resolve()
-        if picked_path != active_out:
-            st.session_state["selected_out_dir"] = picked_path
-            st.rerun()
+        st.session_state["sidebar_run_pick"] = labels[cur_idx]
+        st.selectbox(
+            "Run Directory",
+            labels,
+            index=cur_idx,
+            key="sidebar_run_pick",
+            label_visibility="collapsed",
+            on_change=_on_sidebar_run_change,
+        )
 
 PAGES = {
     "overview": overview.render,

@@ -34,20 +34,20 @@ def _render_telemetry_panel(resolved_out: Path):
     visitors_cnt, db_events = load_db_snapshot(resolved_out)
     pi = (metrics or {}).get("performance_intelligence", {})
 
-    fps_disp = fmt_num((metrics or {}).get("fps"), " fps", 2, "Waiting for metrics")
+    fps_disp = fmt_num((metrics or {}).get("fps"), " fps", 2, "Running..." if running else "Waiting for metrics")
     frames_disp = (
         f"{metrics['frames_processed']} / {metrics['frames_read']}"
         if metrics and "frames_processed" in metrics
-        else "Waiting for metrics"
+        else ("Scanning..." if running else "Waiting for metrics")
     )
-    vis_disp = str(visitors_cnt) if visitors_cnt is not None else "Waiting for metrics"
+    vis_disp = str(visitors_cnt) if visitors_cnt is not None else ("0" if running else "Waiting for metrics")
     mem_disp = (
         f"{job_telemetry['rss_mb']} MB"
         if running and job_telemetry and job_telemetry.get("rss_mb") is not None
-        else "Waiting for metrics"
+        else ("Sampling..." if running else "Waiting for metrics")
     )
-    det_ms = fmt_num(pi.get("yolo_time_ms"), " ms", 1, "Waiting for metrics")
-    rec_ms = fmt_num(pi.get("arcface_time_ms"), " ms", 1, "Waiting for metrics")
+    det_ms = fmt_num(pi.get("yolo_time_ms"), " ms", 1, f"{job_telemetry['elapsed_s']}s elapsed" if running and job_telemetry else "Waiting for metrics")
+    rec_ms = fmt_num(pi.get("arcface_time_ms"), " ms", 1, f"{len(db_events)} events" if running else "Waiting for metrics")
     state_badge = (
         status_pill(f"Running ({job_telemetry['elapsed_s']}s)", "accent")
         if running and job_telemetry
@@ -59,6 +59,39 @@ def _render_telemetry_panel(resolved_out: Path):
     )
 
     st.markdown('<div class="nv-kicker">PIPELINE TELEMETRY</div>', unsafe_allow_html=True)
+    if running and job_telemetry:
+        st.markdown(
+            f"""
+            <div class="nv-panel-elev" style="border-left:3px solid {TOKENS['accent']};margin-bottom:0.85rem;">
+              <div class="nv-mono" style="font-size:0.80rem;color:{TOKENS['accent']};font-weight:600;">
+                ● RUNNING ON CPU — {job_telemetry.get('elapsed_s', 0.0)}s ELAPSED
+              </div>
+              <div style="font-size:0.82rem;color:{TOKENS['text_secondary']};margin-top:0.25rem;">
+                Loading ONNX sessions and scanning frames into <span class="nv-mono">{resolved_out.name}</span>.
+                Entry/exit events stream below; final FPS and latency appear on completion.
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    elif job_telemetry and job_telemetry.get("returncode") == 0 and metrics:
+        st.markdown(
+            f"""
+            <div class="nv-panel-elev" style="border-left:3px solid {TOKENS['success']};margin-bottom:0.85rem;">
+              <div class="nv-mono" style="font-size:0.80rem;color:{TOKENS['success']};font-weight:600;">
+                ✓ COMPLETED IN {job_telemetry.get('elapsed_s', 0.0)}s — {metrics.get('frames_processed')} FRAMES AT {metrics.get('fps')} FPS
+              </div>
+              <div style="font-size:0.82rem;color:{TOKENS['text_secondary']};margin-top:0.25rem;">
+                Saved <span class="nv-mono">{visitors_cnt if visitors_cnt is not None else 0}</span> unique visitors and
+                <span class="nv-mono">{len(db_events)}</span> events in <span class="nv-mono">{resolved_out.name}</span>.
+                Switch to <strong style="color:{TOKENS['text_primary']};">Visitor Records</strong> to inspect crops.
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    elif job_telemetry and job_telemetry.get("returncode") not in (None, 0):
+        st.error(f"Pipeline exited with code {job_telemetry['returncode']}. Check process log below.")
     st.markdown(
         f"""
         <div class="nv-panel" style="margin-bottom:0.85rem;">
@@ -128,7 +161,15 @@ def _render_bottom_tails(resolved_out: Path, db_events, job_telemetry):
         tail = load_events_log(resolved_out, max_lines=25)
         proc_tail = (job_telemetry or {}).get("stdout_tail", [])[-10:]
         combined = proc_tail + (["--- events.log ---"] + tail if tail else [])
-        log_text = html.escape("\n".join(combined)) if combined else "Waiting for backend log output..."
+        if combined:
+            log_text = html.escape("\n".join(combined))
+        elif job_telemetry and job_telemetry.get("running"):
+            log_text = (
+                f"[active] run.py running on CPU ({job_telemetry.get('elapsed_s', 0.0)}s elapsed, "
+                f"RSS {job_telemetry.get('rss_mb') or '...'} MB) — loading ONNX models / scanning frames..."
+            )
+        else:
+            log_text = "Click Start Processing to run run.py and stream backend logs here."
         st.markdown(f'<div class="nv-log-box" style="max-height:240px;">{log_text}</div>', unsafe_allow_html=True)
     with r_col:
         st.markdown('<div class="nv-kicker">LATEST ENTRY / EXIT EVENTS</div>', unsafe_allow_html=True)
@@ -173,7 +214,10 @@ def render(out_dir: Path, job_telemetry: dict | None):
         selected_source = ""
         if source_mode == "Dataset Video":
             if video_options:
-                default_idx = next((i for i, v in enumerate(video_options) if "190324" in v), 0)
+                default_idx = next(
+                    (i for i, v in enumerate(video_options) if "video_sample1" in v),
+                    next((i for i, v in enumerate(video_options) if "190324" in v), 0),
+                )
                 chosen_rel = st.selectbox("Video File (data/)", video_options, index=default_idx, disabled=running)
                 selected_source = str(PROJECT_ROOT / chosen_rel)
             else:
@@ -239,6 +283,12 @@ def render(out_dir: Path, job_telemetry: dict | None):
             st.session_state["last_run_profile"] = profile
             st.session_state["last_run_source"] = selected_source
             st.rerun()
+
+        if running and job_telemetry:
+            st.info(
+                f"Processing `{Path(job.source).name}` ({job.profile}) → `{resolved_out.name}` "
+                f"— {job_telemetry.get('elapsed_s', 0.0)}s elapsed"
+            )
 
         if stop_clicked and running and job is not None:
             stop_backend_run(job)

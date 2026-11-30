@@ -1,5 +1,7 @@
 # Visitor Counter (CPU-Optimized) + NOIR / VISION Control Center
 
+> **Demo Video Walkthrough (Loom)**: https://www.loom.com/share/90ed8e2681de4721ab46536fecde3d51
+
 Counts unique visitors in a video file or a live RTSP stream by their faces, and logs when each one enters and leaves.
 
 Each frame goes through: lightweight scene motion probe & adaptive detection scheduling → face detection (`YOLOv8n-face`, with 5 landmarks) → velocity-assisted IoU tracking → track-aware ArcFace embedding (`InsightFace w600k_mbf`, cached across steady frames) → matching against bounded per-visitor gallery, or registering a new visitor → crash-safe entry and exit logging. Everything runs strictly on **CPU** with ONNX Runtime and OpenCV (no CUDA required).
