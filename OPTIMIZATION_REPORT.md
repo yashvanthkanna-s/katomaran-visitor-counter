@@ -13,7 +13,7 @@ Through empirical stage profiling, systems-level ONNX Runtime/OpenCV tuning, mem
 ---
 
 ## 2. Profiling Methodology & Original Bottlenecks
-We profiled the unmodified codebase using `eval.py` and a non-invasive per-function timer (`scratch/profile_baseline.py`) on an 8-core / 16-thread laptop CPU (`AMD64 Family 25 Model 68 Stepping 1`, 15.31 GB RAM, `CPUExecutionProvider`).
+We profiled the unmodified codebase using `eval.py` and an isolated per-stage timer on an 8-core / 16-thread laptop CPU (`AMD Ryzen 7 7735HS with Radeon Graphics`, 15.31 GB RAM, `CPUExecutionProvider`).
 
 ### Baseline Stage Breakdown (`video_sample1.mp4`, 240 frames)
 - `detector.detect`: **31.649 s (81.4%)**, 120 calls (**263.74 ms/call**)
@@ -56,13 +56,13 @@ We empirically tested lowering `det_input_size` from `640` to `512` and `480` us
 - On `record_20250620_190324.mp4`, **`512` produced a duplicate visitor ID (`4` visitors instead of `3`)** because 36–40 px faces dropped below detection confidence mid-track.
 - **Decision**: Kept `det_input_size = 640` across all default profiles (`accuracy`, `balanced`, `performance`) rather than trading visitor-counting accuracy for benchmark FPS.
 
-We also discovered during Increment 3 profiling that calling `cv2.blur()` inside `MotionProbe` on every frame triggered OpenCV's 8-thread pool and caused a **26 ms cross-runtime threadpool contention penalty** on the subsequent ONNX Runtime call (`10.95 fps` vs `21.98 fps`). Replacing `cv2.blur` with pure-NumPy strided 2×2 box averaging and bypassing `MotionProbe` whenever tracks are active restored full throughput.
+We also discovered during stage profiling that calling `cv2.blur()` inside `MotionProbe` on every frame triggered OpenCV's 8-thread pool and caused a **26 ms cross-runtime threadpool contention penalty** on the subsequent ONNX Runtime call (`10.95 fps` vs `21.98 fps`). Replacing `cv2.blur` with pure-NumPy strided 2×2 box averaging and bypassing `MotionProbe` whenever tracks are active restored full throughput.
 
 ---
 
 ## 5. Files Modified & Created
 - **Modified**: `visitor-counter/config.json`, `visitor-counter/run.py`, `visitor-counter/README.md`, `visitor-counter/vcount/models.py`, `visitor-counter/vcount/detector.py`, `visitor-counter/vcount/recognition.py`, `visitor-counter/vcount/tracker.py`, `visitor-counter/vcount/pipeline.py`, `visitor-counter/vcount/store.py`
-- **Added**: `visitor-counter/vcount/scheduler.py`, `visitor-counter/vcount/perf.py`, `visitor-counter/tests/test_visitor_counter.py`, `visitor-counter/results/*`, `visitor-counter/OPTIMIZATION_REPORT.md`, `visitor-counter/TECHNICAL_DEFENSE.md`, `visitor-counter/INTERVIEW_QA.md`, `visitor-counter/DEMO_GUIDE.md`
+- **Added**: `visitor-counter/vcount/scheduler.py`, `visitor-counter/vcount/perf.py`, `visitor-counter/tests/test_visitor_counter.py`, `visitor-counter/ui/*`, `visitor-counter/results/*`, `visitor-counter/sample_output/*`, `visitor-counter/RESULTS.md`, `visitor-counter/FINAL_VALIDATION_REPORT.md`, `visitor-counter/UI_README.md`, `visitor-counter/OPTIMIZATION_REPORT.md`
 - **Unmodified**: `visitor-counter/eval.py`, `visitor-counter/vcount/align.py`, `visitor-counter/vcount/visits.py`, `visitor-counter/vcount/source.py`, `visitor-counter/scripts/download_models.py`, `visitor-counter/requirements.txt`
 
 ---
